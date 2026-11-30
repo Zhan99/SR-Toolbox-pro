@@ -503,14 +503,15 @@ jobs:
           grep -q 'setExactAndAllowWhileIdle' "$src/MessageScheduleStore.java"
           grep -q 'setAndAllowWhileIdle' "$src/MessageScheduleStore.java"
           grep -q 'rescheduleAll' "$src/MessageScheduleBootReceiver.java"
-          grep -q 'Intent.ACTION_VIEW' "$src/MessageScheduleReceiver.java"
+          grep -q 'WhatsAppAppLauncher.createOpenIntent' "$src/MessageScheduleReceiver.java"
+          grep -q 'Intent.ACTION_VIEW' "$src/WhatsAppAppLauncher.java"
           grep -q 'https://wa.me/' "$src/MessageScheduleLogic.java"
           grep -q 'RecognizerIntent.ACTION_RECOGNIZE_SPEECH' "$src/MessageSchedulerActivity.java"
           grep -q 'ContactsContract.CommonDataKinds.Phone.CONTENT_URI' "$src/MessageSchedulerActivity.java"
           grep -q '"daily"' "$src/MessageScheduleLogic.java"
           grep -q '"weekly"' "$src/MessageScheduleLogic.java"
           grep -q 'sr_whatsapp_schedule' "$src/NotificationControlsActivity.java"
-          # Explicit opt-in, official WhatsApp app only, encrypted PIN, and manual fallback.
+          # Explicit opt-in, selected Official/Business package, encrypted PIN and manual fallback.
           test -f "$src/ScheduledWhatsAppAccessibilityService.java"
           test -f "$src/SecurePinVault.java"
           test -f "$src/AutoSendPreferences.java"
@@ -539,6 +540,20 @@ jobs:
             "$src/MessageScheduleLogic.java" \
             tests/com/smarttoolbox/pro/MessageScheduleLogicTest.java
           java -cp build/message-scheduler-tests com.smarttoolbox.pro.MessageScheduleLogicTest
+
+      - name: Verify per-schedule Official and Business WhatsApp routing
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          src=app/src/main/java/com/smarttoolbox/pro
+          out="$(mktemp -d)"
+          trap 'rm -rf "$out"' EXIT
+          javac --release 17 -encoding UTF-8 -d "$out" \
+            "$src/WhatsAppTargetLogic.java" \
+            tests/com/smarttoolbox/pro/WhatsAppTargetLogicTest.java
+          java -cp "$out" com.smarttoolbox.pro.WhatsAppTargetLogicTest
+          python3 tests/verify_dual_whatsapp_sources.py
 
       - name: Verify premium and classic interface modes with original UI sound packs
         working-directory: ${{ env.PROJECT_DIR }}
